@@ -1,0 +1,39 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Build, Test, and Package Shaded JAR
+        run: mvn -B clean package
+
+      - name: Smoke Test CLI JAR
+        run: java -jar slicer-cli/target/java-slicer.jar --help
+
+      - name: Generate SHA-256 Checksum
+        working-directory: slicer-cli/target
+        run: sha256sum java-slicer.jar > java-slicer.jar.sha256
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            slicer-cli/target/java-slicer.jar
+            slicer-cli/target/java-slicer.jar.sha256
